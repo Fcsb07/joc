@@ -5,6 +5,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import * as Logic from './logic.js';
+import { createCharacterRig, CHARACTER_TYPES } from './characters.js';
 
 class AudioEngine {
   constructor() {
@@ -356,110 +357,35 @@ function createTrackSegment(index) {
 
 for (let i = 0; i < segmentCount; i += 1) createTrackSegment(i);
 
-function createPlayerRig() {
-  const group = new THREE.Group();
-  const suitMaterial = new THREE.MeshStandardMaterial({
-    color: 0x101b31,
-    metalness: 0.85,
-    roughness: 0.22,
-    emissive: 0x062a3a,
-    emissiveIntensity: 0.35,
-    envMapIntensity: 1.2,
-  });
-  const accentMaterial = new THREE.MeshStandardMaterial({
-    color: 0x0a3340,
-    metalness: 0.7,
-    roughness: 0.18,
-    emissive: 0x00d9ff,
-    emissiveIntensity: 1.2,
-  });
-  const darkMaterial = new THREE.MeshStandardMaterial({ color: 0x070b16, metalness: 0.9, roughness: 0.3 });
-
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 0.72, 8, 16), suitMaterial);
-  body.position.y = 1.05;
-  body.castShadow = true;
-  group.add(body);
-
-  const chest = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.28, 0.18), accentMaterial);
-  chest.position.set(0, 1.2, 0.28);
-  group.add(chest);
-
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 20, 20), suitMaterial);
-  head.position.y = 1.75;
-  head.castShadow = true;
-  group.add(head);
-
-  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.12, 0.12), new THREE.MeshBasicMaterial({ color: 0x8ffaff }));
-  visor.position.set(0, 1.77, 0.21);
-  group.add(visor);
-
-  const armL = new THREE.Group();
-  armL.position.set(-0.43, 1.35, 0);
-  const armLMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.52, 6, 10), suitMaterial);
-  armLMesh.position.y = -0.28;
-  armLMesh.castShadow = true;
-  armL.add(armLMesh);
-  group.add(armL);
-
-  const armR = armL.clone();
-  armR.position.x = 0.43;
-  group.add(armR);
-
-  const legL = new THREE.Group();
-  legL.position.set(-0.18, 0.68, 0);
-  const legLMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.52, 6, 10), suitMaterial);
-  legLMesh.position.y = -0.3;
-  legLMesh.castShadow = true;
-  legL.add(legLMesh);
-  group.add(legL);
-
-  const legR = legL.clone();
-  legR.position.x = 0.18;
-  group.add(legR);
-
-  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.55, 0.22), darkMaterial);
-  pack.position.set(0, 1.15, -0.32);
-  group.add(pack);
-
-  const thrusterMaterial = new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.75 });
-  const thrusterL = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.5, 10), thrusterMaterial);
-  thrusterL.rotation.x = Math.PI / 2;
-  thrusterL.position.set(-0.17, 0.95, -0.52);
-  group.add(thrusterL);
-  const thrusterR = thrusterL.clone();
-  thrusterR.position.x = 0.17;
-  group.add(thrusterR);
-
-  const phaseShell = new THREE.Mesh(
-    new THREE.SphereGeometry(0.85, 16, 16),
-    new THREE.MeshBasicMaterial({ color: 0x00e5ff, wireframe: true, transparent: true, opacity: 0.25 }),
-  );
-  phaseShell.position.y = 1.05;
-  phaseShell.visible = false;
-  group.add(phaseShell);
-
-  const shieldBubble = new THREE.Mesh(
-    new THREE.SphereGeometry(1.05, 24, 24),
-    new THREE.MeshBasicMaterial({ color: 0x4da6ff, wireframe: true, transparent: true, opacity: 0.18 }),
-  );
-  shieldBubble.position.y = 1;
-  shieldBubble.visible = false;
-  group.add(shieldBubble);
-
-  const magnetRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.75, 0.035, 8, 32),
-    new THREE.MeshBasicMaterial({ color: 0xb967ff, transparent: true, opacity: 0.65 }),
-  );
-  magnetRing.rotation.x = Math.PI / 2;
-  magnetRing.position.y = 0.12;
-  magnetRing.visible = false;
-  group.add(magnetRing);
-
-  scene.add(group);
-  return { group, body, armL, armR, legL, legR, thrusterL, thrusterR, thrusterMaterial, phaseShell, shieldBubble, magnetRing };
+function loadCharacter() {
+  try {
+    const saved = window.localStorage.getItem('neon-runner-character');
+    if (CHARACTER_TYPES.includes(saved)) return saved;
+  } catch {}
+  return 'runner';
 }
 
-const playerRig = createPlayerRig();
+let currentCharacter = loadCharacter();
+let playerRig = createCharacterRig(currentCharacter);
+scene.add(playerRig.group);
+
+function selectCharacter(type) {
+  if (!CHARACTER_TYPES.includes(type) || type === currentCharacter) return;
+  scene.remove(playerRig.group);
+  playerRig.group.traverse((object) => {
+    if (object.geometry) object.geometry.dispose();
+    if (object.material) object.material.dispose();
+  });
+  currentCharacter = type;
+  playerRig = createCharacterRig(type);
+  scene.add(playerRig.group);
+  try {
+    window.localStorage.setItem('neon-runner-character', type);
+  } catch {}
+  document.querySelectorAll('[data-character]').forEach((button) => {
+    button.classList.toggle('active', button.dataset.character === type);
+  });
+}
 const playerRing = new THREE.Mesh(
   new THREE.RingGeometry(0.55, 0.78, 32),
   new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.35, side: THREE.DoubleSide }),
@@ -1091,7 +1017,7 @@ function updatePlayerVisual(dt, time) {
     playerRig.armL.rotation.x = -0.6;
     playerRig.armR.rotation.x = -0.6;
   }
-  playerRig.body.position.y = 1.05 + Math.sin(time * runSpeed * 2) * 0.025;
+  playerRig.body.position.y = playerRig.bodyBaseY + Math.sin(time * runSpeed * 2) * 0.025;
   const thrust = 0.75 + Math.random() * 0.45 + (player.overdrive > 0 ? 0.5 : 0);
   playerRig.thrusterL.scale.y = thrust;
   playerRig.thrusterR.scale.y = thrust;
@@ -1103,6 +1029,15 @@ function updatePlayerVisual(dt, time) {
   playerRig.shieldBubble.rotation.y = time * 1.5;
   playerRig.magnetRing.visible = player.magnet > 0;
   playerRig.magnetRing.rotation.z = time * 3;
+
+  if (playerRig.tail) {
+    playerRig.tail.rotation.y = Math.sin(time * 3) * 0.25;
+    playerRig.tail.rotation.x = THREE.MathUtils.lerp(
+      playerRig.tail.rotation.x,
+      player.sliding ? 0.4 : 0,
+      Math.min(dt * 10, 1),
+    );
+  }
 
   playerRing.position.x = player.x;
   playerRing.material.opacity = 0.18 + Math.max(0, 0.35 - player.y * 0.12);
@@ -1189,6 +1124,11 @@ document.querySelectorAll('[data-action]').forEach((button) => {
     event.stopPropagation();
     handleAction(button.dataset.action);
   });
+});
+
+document.querySelectorAll('[data-character]').forEach((button) => {
+  button.classList.toggle('active', button.dataset.character === currentCharacter);
+  button.addEventListener('click', () => selectCharacter(button.dataset.character));
 });
 
 ui.startBtn.addEventListener('click', startGame);

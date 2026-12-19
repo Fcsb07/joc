@@ -456,6 +456,45 @@ h2 {
   background: rgba(5, 18, 34, 0.6);
 }
 
+.character-picker {
+  margin: 18px auto 0;
+  max-width: 520px;
+}
+
+.character-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.character-button {
+  padding: 9px 16px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #9bc4cf;
+  background: rgba(5, 18, 34, 0.6);
+  border: 1px solid var(--line);
+  cursor: pointer;
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.character-button:hover {
+  border-color: var(--cyan);
+  transform: translateY(-1px);
+}
+
+.character-button.active {
+  color: #031018;
+  background: linear-gradient(135deg, var(--cyan), #36b9ff);
+  border-color: var(--cyan);
+  box-shadow: 0 0 22px rgba(0, 217, 255, 0.35);
+}
+
 .control-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
