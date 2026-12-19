@@ -6,6 +6,7 @@ Versiune extinsă a jocului endless-runner sci-fi, rescrisă cu Three.js și Web
 
 - mediu procedural cu segmente de coridor, grid neon, arce, țevi, ecrane, stele și planetă;
 - personaj articulat cu animație de alergare, săritură, alunecare și efecte de propulsie;
+- 4 personaje selectabile din meniu (Runner, Robot, Pisică, Crocodil), fiecare cu rig propriu, coadă animată la pisică/crocodil și alegere salvată local;
 - iluminare PBR, umbre, fog, bloom și camera cu efecte de viteză;
 - crystal combo, multiplicator de scor și energie colectabilă;
 - Phase Dash cu consum de energie și cooldown;
